@@ -1,0 +1,53 @@
+name: Argopy CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - ${{ matrix.environment }}
+
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+        environment: [core, all]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.5"
+
+      - name: Synchronize Core environment
+        if: matrix.environment == 'core'
+        run: uv sync --locked --python ${{ matrix.python-version }} --group test --group lint
+
+      - name: Synchronize All environment
+        if: matrix.environment == 'all'
+        run: uv sync --locked --python ${{ matrix.python-version }} --all-extras --group test --group lint
+
+      - name: Check dependencies
+        run: uv pip check
+
+      - name: Show versions
+        run: uv run --no-sync --python ${{ matrix.python-version }} python -c "import argopy; argopy.show_versions()"
+
+      - name: Collect tests
+        run: uv run --no-sync --python ${{ matrix.python-version }} pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q  
+        

@@ -1,0 +1,105 @@
+[project]
+name = "argopy"
+version = "1.5.0"
+description = "A python library for Argo data beginners and experts"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    {name = "argopy Developers", email = "gmaze@ifremer.fr"}
+]
+license-files = ["LICENSE", "LICENSES/*"]
+dependencies = [
+    "aiohttp",
+    "erddapy",
+    "fsspec",
+    "h5py",
+    "h5netcdf",
+    "netcdf4",
+    "requests",
+    "scipy",
+    "toolz",
+    "xarray>=2025.7",
+]
+
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Development Status :: 5 - Production/Stable",
+]
+
+[project.urls]
+Homepage = "https://github.com/euroargodev/argopy"
+
+[project.entry-points."xarray.backends"]
+argo = "argopy.xarray:ArgoEngine"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[project.optional-dependencies]
+util = [
+    "gsw",
+    "pyco2sys",
+    "tqdm",
+]
+
+files = [
+    "boto3",
+    "kerchunk[hdf]",
+    "numcodecs",
+    "s3fs",
+    "zarr",
+]
+
+perf = [
+    "dask",
+    "distributed",
+    "joblib",
+    "numba",
+    "pyarrow",
+]
+
+plot = [
+    "ipython",
+    "cartopy",
+    "ipykernel",
+    "ipywidgets",
+    "matplotlib",
+    "pyproj",
+    "seaborn",
+]
+
+[dependency-groups]
+test = [
+    "aiofiles",
+    "bottleneck",
+    "cfgrib",
+    "cftime",
+    "eccodeslib; platform_system != 'Windows'",
+    "numpy",
+    "pandas",
+    "psutil",
+    "pytest",
+    "pytest-cov",
+    "pytest-env",
+    "pytest-localftpserver",
+    "pytest-reportlog",
+    "pyasynchat",
+]
+
+lint = [
+    "black",
+    "codespell",
+    "flake8",
+]
+
+[tool.uv.build-backend]
+source-exclude = ["/src/argopy/tests"]
+source-include = ["CHANGELOG.md", "CITATION.cff"]
