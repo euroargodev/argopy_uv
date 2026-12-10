@@ -48,6 +48,11 @@ jobs:
       - name: Show versions
         run: uv run --no-sync --python ${{ matrix.python-version }} python -c "import argopy; argopy.show_versions()"
 
+      - name: Lint with flake8
+        run: |
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
       - name: Collect tests
         run: uv run --no-sync --python ${{ matrix.python-version }} pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q  
         
