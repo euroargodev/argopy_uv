@@ -1,0 +1,58 @@
+name: Argopy CI - Upstream
+
+on:
+  schedule:
+    - cron: "0 0 12 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - ${{ matrix.environment }}
+
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+        environment: [core, all]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.5"
+
+      - name: Synchronize Core Upstream environment
+        if: matrix.environment == 'core'
+        run: uv sync --upgrade --python ${{ matrix.python-version }} --group test --group lint
+
+      - name: Synchronize All Upstream environment
+        if: matrix.environment == 'all'
+        run: uv sync --upgrade --python ${{ matrix.python-version }} --all-extras --group test --group lint
+        
+      - name: Check dependencies
+        run: uv pip check
+
+      - name: Show versions
+        run: uv run --no-sync --python ${{ matrix.python-version }} python -c "import argopy; argopy.show_versions()"
+
+      - name: Lint with flake8
+        run: |
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: Collect tests
+        run: uv run --no-sync --python ${{ matrix.python-version }} pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q  
+        
