@@ -1,6 +1,12 @@
 name: Argopy CI - Upstream
 
 on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches-ignore:
+      - 'dependabot*'
   schedule:
     - cron: "0 0 12 * *"
   workflow_dispatch:
@@ -13,10 +19,40 @@ permissions:
   contents: read
 
 jobs:
+  detect-ci-trigger:
+    name: Detect upstream CI trigger [test-upstream]
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+
+    outputs:
+      triggered: ${{ steps.detect-trigger.outputs.trigger-found }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: xarray-contrib/ci-trigger@v1
+        id: detect-trigger
+        with:
+          keyword: "[test-upstream]"
+
   tests:
     name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - ${{ matrix.environment }}
 
     runs-on: ${{ matrix.os }}
+
+    needs: [detect-ci-trigger]
+
+    if: |
+      !cancelled()
+      && (
+        needs.detect-ci-trigger.outputs.triggered == 'true'
+        || github.event_name == 'schedule'
+        || github.event_name == 'workflow_dispatch'
+        || contains(github.event.pull_request.labels.*.name, 'release')
+      )
 
     strategy:
       fail-fast: false
@@ -41,7 +77,7 @@ jobs:
       - name: Synchronize All Upstream environment
         if: matrix.environment == 'all'
         run: uv sync --upgrade --python ${{ matrix.python-version }} --all-extras --group test --group lint
-        
+
       - name: Check dependencies
         run: uv pip check
 

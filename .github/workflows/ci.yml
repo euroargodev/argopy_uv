@@ -2,7 +2,11 @@ name: Argopy CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches-ignore:
+      - 'dependabot*'
   workflow_dispatch:
 
 concurrency:
@@ -13,10 +17,41 @@ permissions:
   contents: read
 
 jobs:
+  detect-ci-skip:
+    name: Detect CI skip [skip-ci]
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+
+    outputs:
+      triggered: ${{ steps.detect-trigger.outputs.trigger-found }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: xarray-contrib/ci-trigger@v1.2
+        id: detect-trigger
+        with:
+          keyword: "[skip-ci]"
+
   tests:
     name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - ${{ matrix.environment }}
 
     runs-on: ${{ matrix.os }}
+
+    needs: [detect-ci-skip]
+
+    if: |
+      !cancelled()
+      && (
+        github.event_name == 'workflow_dispatch'
+        || (
+          needs.detect-ci-skip.result == 'success'
+          && needs.detect-ci-skip.outputs.triggered == 'false'
+        )
+      )
 
     strategy:
       fail-fast: false
