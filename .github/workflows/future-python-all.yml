@@ -1,0 +1,97 @@
+name: Argopy CI - Future Python - All
+
+on:
+  schedule:
+    - cron: "0 0 12 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - All
+
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.13", "3.14", "3.15"]
+
+    steps:
+      - name: Energy Estimation - Initialize
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: start-measurement
+          send-data: false
+        continue-on-error: true
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.5"
+
+      - name: Synchronize All environment
+        run: uv sync --upgrade --python ${{ matrix.python-version }} --all-extras --group test --group lint
+      - name: Check dependencies
+        run: uv pip check
+
+      - name: Show versions
+        run: uv run --no-sync --python ${{ matrix.python-version }} python -c "import argopy; argopy.show_versions()"
+
+      - name: Energy Estimation - Measure Tests Setup
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: get-measurement
+          label: 'setup all-free'
+        continue-on-error: true
+
+      - name: Lint with flake8
+        run: |
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+      - name: System resource summary
+        run: uv run --no-sync --python ${{ matrix.python-version }} python ci/resource_summary.py --system
+
+      - name: Collect tests
+        run: uv run --no-sync --python ${{ matrix.python-version }} python ci/resource_summary.py pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q        
+
+      - name: Show resource summary
+        if: always()
+        run: uv run --no-sync --python ${{ matrix.python-version }} python -m json.tool ci/artifacts/resource_summary.json
+
+      - name: Upload resource summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Resource-Summary-All-${{ matrix.python-version }}-${{ matrix.os }}
+          path: ci/artifacts/resource_summary.json
+          retention-days: 90
+          
+      - name: Energy Estimation - Measure Tests Exec
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: get-measurement
+          label: 'pytest all-free'
+        continue-on-error: true
+
+      - name: Energy Estimation - Show Results
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: display-results
+        continue-on-error: true
+  
