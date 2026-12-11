@@ -62,6 +62,14 @@ jobs:
         environment: [core, all]
 
     steps:
+      - name: Energy Estimation - Initialize
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: start-measurement
+          send-data: false
+        continue-on-error: true
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -84,6 +92,14 @@ jobs:
       - name: Show versions
         run: uv run --no-sync --python ${{ matrix.python-version }} python -c "import argopy; argopy.show_versions()"
 
+      - name: Energy Estimation - Measure Tests Setup
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: get-measurement
+          label: 'setup ${{ matrix.environment }}-free'
+        continue-on-error: true
+
       - name: Lint with flake8
         run: |
           uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
@@ -98,3 +114,19 @@ jobs:
       - name: Show resource summary
         if: always()
         run: uv run --no-sync --python ${{ matrix.python-version }} python -m json.tool ci/artifacts/resource_summary.json
+
+      - name: Energy Estimation - Measure Tests Exec
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: get-measurement
+          label: 'pytest ${{ matrix.environment }}-free'
+        continue-on-error: true
+
+      - name: Energy Estimation - Show Results
+        if: matrix.os == 'ubuntu-latest'
+        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        with:
+          task: display-results
+        continue-on-error: true
+  
