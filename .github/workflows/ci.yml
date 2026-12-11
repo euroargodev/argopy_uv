@@ -114,6 +114,14 @@ jobs:
         if: always()
         run: uv run --no-sync --python ${{ matrix.python-version }} python -m json.tool ci/artifacts/resource_summary.json
 
+      - name: Upload resource summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Resource-Summary-${{ matrix.environment }}-${{ matrix.python-version }}-${{ matrix.os }}
+          path: ci/artifacts/resource_summary.json
+          retention-days: 90
+          
       - name: Energy Estimation - Measure Tests Exec
         if: matrix.os == 'ubuntu-latest'
         uses: green-coding-solutions/eco-ci-energy-estimation@v5
