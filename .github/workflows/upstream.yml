@@ -89,6 +89,12 @@ jobs:
           uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
           uv run --no-sync --python ${{ matrix.python-version }} flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
+      - name: System resource summary
+        run: uv run --no-sync --python ${{ matrix.python-version }} python ci/resource_summary.py --system
+
       - name: Collect tests
-        run: uv run --no-sync --python ${{ matrix.python-version }} pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q  
-        
+        run: uv run --no-sync --python ${{ matrix.python-version }} python ci/resource_summary.py pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q        
+
+      - name: Show resource summary
+        if: always()
+        run: uv run --no-sync --python ${{ matrix.python-version }} python -m json.tool ci/artifacts/resource_summary.json
