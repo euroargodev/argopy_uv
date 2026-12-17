@@ -69,11 +69,11 @@ jobs:
         run: uv run --no-sync --python ${{ matrix.python-version }} python ci/resource_summary.py pytest -c src/argopy/tests/pytest.ini src/argopy/tests/ --collect-only -q        
 
       - name: Show resource summary
-        if: always()
+        if: ${{ always() && hashFiles('ci/artifacts/resource_summary.json') != '' }}
         run: uv run --no-sync --python ${{ matrix.python-version }} python -m json.tool ci/artifacts/resource_summary.json
 
       - name: Upload resource summary
-        if: always()
+        if: ${{ always() && hashFiles('ci/artifacts/resource_summary.json') != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: Resource-Summary-All-${{ matrix.python-version }}-${{ matrix.os }}
