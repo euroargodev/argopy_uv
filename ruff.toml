@@ -1,0 +1,23 @@
+target-version = "py311"
+line-length = 127
+
+exclude = [
+    ".git",
+    "__pycache__",
+    "tests",
+    "local_work",
+    "build",
+    "dist",
+    ".venv",
+]
+
+[lint]
+preview = true
+select = ["E", "F", "W", "C90"]
+ignore = ["C901", "E501", "E203"]
+
+[lint.per-file-ignores]
+"src/argopy/extensions/optical_modeling.py" = ["W605"]
+
+[lint.mccabe]
+max-complexity = 10
